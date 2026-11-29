@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { calculateSep } from '@sep/core';
-import type { SepCalculationResult } from '@sep/core';
+import { calculateSep, DEFAULT_PARETO_CRITERIA } from '@sep/core';
+import type { ParetoMetric, SepCalculationResult } from '@sep/core';
 import { CalculationForm } from './components/CalculationForm.tsx';
 import { ParetoExplanation } from './components/ParetoExplanation.tsx';
 import { ResultsChart } from './components/ResultsChart.tsx';
@@ -17,7 +17,11 @@ import './App.css';
 type CalculationState =
   | { status: 'idle' }
   | { status: 'error'; message: string }
-  | { status: 'success'; result: SepCalculationResult };
+  | {
+      status: 'success';
+      result: SepCalculationResult;
+      paretoCriteria: readonly ParetoMetric[];
+    };
 
 export default function App() {
   const [form, setForm] = useState<CalculationFormValues>(DEFAULT_FORM);
@@ -27,6 +31,13 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const solutions = calculation.status === 'success' ? calculation.result.solutions : [];
+  const paretoFront = useMemo(
+    () =>
+      calculation.status === 'success'
+        ? calculation.result.solutions.filter((solution) => solution.isPareto)
+        : [],
+    [calculation],
+  );
   const filtered = useMemo(() => filterSolutions(solutions, filter), [filter, solutions]);
   const displayed = useMemo(() => sortSolutions(filtered, sort), [filtered, sort]);
   const summary = calculation.status === 'success' ? buildSummary(calculation.result) : null;
@@ -44,8 +55,9 @@ export default function App() {
   function handleCalculate(): void {
     try {
       const input = buildCalculationInput(form);
-      const result = calculateSep(input);
-      setCalculation({ status: 'success', result });
+      const paretoCriteria = DEFAULT_PARETO_CRITERIA;
+      const result = calculateSep({ ...input, paretoCriteria });
+      setCalculation({ status: 'success', result, paretoCriteria });
       setFilter(emptyResultsFilter());
       setSort(DEFAULT_SORT);
       setSelectedId(null);
@@ -103,6 +115,8 @@ export default function App() {
                 <>
                   <ResultsTable
                     solutions={displayed}
+                    paretoFront={paretoFront}
+                    paretoCriteria={calculation.paretoCriteria}
                     sort={sort}
                     selectedId={selectedId}
                     onSortChange={setSort}
