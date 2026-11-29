@@ -117,11 +117,20 @@ label {
 }
 
 input[type='text'],
-input[type='number'] {
+input[type='number'],
+select {
   border: 1px solid #d1d5db;
   border-radius: 0.45rem;
   font: inherit;
   padding: 0.45rem 0.55rem;
+}
+
+.fep-catalog {
+  align-items: end;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 0.85rem;
 }
 
 .fep-list {

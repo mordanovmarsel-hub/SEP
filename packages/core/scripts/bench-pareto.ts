@@ -39,6 +39,7 @@ function syntheticSolution(index: number): SepSolution {
     altitudeKm: 800,
     concentration: 1 + (index % 9),
     averageCosine: 0.65,
+    cellTemperatureC: 50,
     sepAreaM2: fepAreaM2 * (1 + (index % 9)),
     fepAreaM2,
     averagePowerW,

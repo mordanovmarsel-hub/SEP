@@ -25,6 +25,10 @@ export function formatAltitudeKm(value: number): string {
   return String(value);
 }
 
+export function formatTemperatureC(value: number): string {
+  return value.toFixed(3);
+}
+
 export function formatConcentration(value: number): string {
   return String(value);
 }
@@ -59,6 +63,7 @@ export function formatSolutionHover(solution: SepSolution): string {
     `Конструкция: ${formatStructure(solution.structureType)}`,
     `Материал: ${formatMaterialName(solution.concentratorMaterialName, solution.concentration)}`,
     `K: ${formatConcentration(solution.concentration)}`,
+    `T: ${formatTemperatureC(solution.cellTemperatureC)} °C`,
     `S_SEP: ${formatAreaM2(solution.sepAreaM2)} м²`,
     `S_FEP: ${formatAreaM2(solution.fepAreaM2)} м²`,
     `P: ${formatPowerW(solution.averagePowerW)} Вт`,

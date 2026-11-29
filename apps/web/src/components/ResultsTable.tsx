@@ -9,6 +9,7 @@ import {
   formatMaterialName,
   formatPowerW,
   formatStructure,
+  formatTemperatureC,
   formatWPerKg,
 } from '../lib/format.ts';
 import { type SortKey, type SortState, toggleSort } from '../lib/sort.ts';
@@ -54,6 +55,7 @@ export function ResultsTable({
               <SortHeader label="S_SEP" column="sepAreaM2" sort={sort} onSortChange={onSortChange} />
               <SortHeader label="S_FEP" column="fepAreaM2" sort={sort} onSortChange={onSortChange} />
               <th scope="col">cos(alpha)</th>
+              <SortHeader label="T, °C" column="cellTemperatureC" sort={sort} onSortChange={onSortChange} />
               <SortHeader label="Power" column="averagePowerW" sort={sort} onSortChange={onSortChange} />
               <SortHeader label="Mass" column="totalMassKg" sort={sort} onSortChange={onSortChange} />
               <SortHeader label="W/kg" column="powerToMassWPerKg" sort={sort} onSortChange={onSortChange} />
@@ -96,6 +98,7 @@ export function ResultsTable({
                   <td>{formatAreaM2(solution.sepAreaM2)}</td>
                   <td>{formatAreaM2(solution.fepAreaM2)}</td>
                   <td>{formatCosine(solution.averageCosine)}</td>
+                  <td>{formatTemperatureC(solution.cellTemperatureC)}</td>
                   <td>{formatPowerW(solution.averagePowerW)}</td>
                   <td>{formatMassKg(solution.totalMassKg)}</td>
                   <td>{formatWPerKg(solution.powerToMassWPerKg)}</td>

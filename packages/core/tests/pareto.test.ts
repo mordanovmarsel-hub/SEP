@@ -26,6 +26,7 @@ function solution(
     altitudeKm: 1200,
     concentration: 1,
     averageCosine: 0.7,
+    cellTemperatureC: 70,
     sepAreaM2: metrics.fepAreaM2,
     fepAreaM2: metrics.fepAreaM2,
     averagePowerW: metrics.powerToMassWPerKg * metrics.totalMassKg,

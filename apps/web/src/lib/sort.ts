@@ -9,6 +9,7 @@ export const SORT_KEYS = [
   'powerToMassWPerKg',
   'powerMarginW',
   'massMarginKg',
+  'cellTemperatureC',
 ] as const;
 
 export type SortKey = (typeof SORT_KEYS)[number];

@@ -4,6 +4,7 @@ import {
   CONSTRAINT_VIOLATION_ORDER,
   DEFAULT_PARETO_CRITERIA,
   EFFICIENCY_MODEL,
+  TEMPERATURE_MODEL,
   GENERATOR_CONCENTRATIONS,
   HONEYCOMB_MAX_CONCENTRATION,
   PARETO_METRIC_SENSE,
@@ -23,6 +24,7 @@ import type {
 
 test('public v1 contracts are constructible and CONSTANT-only', () => {
   expect(EFFICIENCY_MODEL).toBe('CONSTANT');
+  expect(TEMPERATURE_MODEL).toBe('TABLE');
   expect(GENERATOR_CONCENTRATIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   expect(HONEYCOMB_MAX_CONCENTRATION).toBe(2.3);
   expect(STRUCTURE_MAX_CONCENTRATION.honeycomb).toBe(2.3);
@@ -76,6 +78,7 @@ test('public v1 contracts are constructible and CONSTANT-only', () => {
     altitudeKm: input.altitudeKm,
     concentration: 1,
     averageCosine: 0.7,
+    cellTemperatureC: 70,
     sepAreaM2: 0.1,
     fepAreaM2: 0.1,
     averagePowerW: 2500,

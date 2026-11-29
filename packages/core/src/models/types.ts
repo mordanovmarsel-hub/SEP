@@ -80,6 +80,13 @@ export interface SepSolution {
   concentration: number;
   averageCosine: number;
 
+  /**
+   * Temperature from the Issue #17 tables, °C.
+   * Independent of area and concentrator material. Does not affect
+   * `averagePowerW` while efficiency stays CONSTANT.
+   */
+  cellTemperatureC: number;
+
   sepAreaM2: number;
   fepAreaM2: number;
 

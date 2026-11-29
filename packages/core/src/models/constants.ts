@@ -5,6 +5,13 @@
 export const EFFICIENCY_MODEL = 'CONSTANT' as const;
 export type EfficiencyModel = typeof EFFICIENCY_MODEL;
 
+/**
+ * Approved Issue #17 temperature source. Engineering tables supply
+ * `cellTemperatureC` and do not feed back into {@link EFFICIENCY_MODEL}.
+ */
+export const TEMPERATURE_MODEL = 'TABLE' as const;
+export type TemperatureModel = typeof TEMPERATURE_MODEL;
+
 export const MIN_ALTITUDE_KM = 400;
 export const MAX_ALTITUDE_KM = 3600;
 

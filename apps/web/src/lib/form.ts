@@ -1,5 +1,5 @@
 import type { ConcentratorMaterial, StructureType } from '@sep/core';
-import { CONCENTRATOR_MATERIALS } from '@sep/data';
+import { CONCENTRATOR_MATERIALS, type CatalogPhotovoltaicCell } from '@sep/data';
 import { percentToEfficiencyFraction } from './efficiency.ts';
 
 export interface FepDraft {
@@ -43,6 +43,28 @@ export function createFepDraft(feps: readonly FepDraft[]): FepDraft {
     name: `ФЭП ${ordinal}`,
     efficiencyPercent: '',
   };
+}
+
+function isUntouchedDraft(fep: FepDraft): boolean {
+  return fep.name.trim().startsWith('ФЭП ') && fep.efficiencyPercent.trim() === '';
+}
+
+/** Adds a published cell. A single untouched placeholder row is replaced. */
+export function appendCatalogFep(
+  feps: readonly FepDraft[],
+  cell: CatalogPhotovoltaicCell,
+): FepDraft[] {
+  const draft: FepDraft = {
+    id: nextFepId(feps),
+    name: `${cell.manufacturer} ${cell.name}`,
+    efficiencyPercent: String(cell.efficiencyPercent),
+  };
+
+  if (feps.length === 1 && feps[0] !== undefined && isUntouchedDraft(feps[0])) {
+    return [{ ...draft, id: feps[0].id }];
+  }
+
+  return [...feps, draft];
 }
 
 export const DEFAULT_FORM: CalculationFormValues = {

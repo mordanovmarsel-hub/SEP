@@ -1,6 +1,7 @@
 /**
- * Reference data for SEP v1. FEP catalogues are intentionally absent:
- * the user supplies photovoltaic cells; this package must not invent them.
+ * Reference data for SEP v1.
+ * Photovoltaic cells are published AM0 catalogue values, not invented.
+ * The user can still type a cell or import a CSV.
  */
 export {
   CONCENTRATOR_MATERIALS,
@@ -10,3 +11,12 @@ export type { ApprovedConcentratorMaterialId } from './concentrator-materials';
 
 export { STRUCTURES, STRUCTURE_LABELS } from './structures';
 export type { StructurePresentation } from './structures';
+
+export {
+  PHOTOVOLTAIC_CELLS,
+  catalogPhotovoltaicCellLabel,
+} from './photovoltaic-cells';
+export type {
+  CatalogPhotovoltaicCell,
+  CatalogPhotovoltaicCellId,
+} from './photovoltaic-cells';
