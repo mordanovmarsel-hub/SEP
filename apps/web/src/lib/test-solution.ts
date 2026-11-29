@@ -13,6 +13,7 @@ export function testSolution(
     altitudeKm: 800,
     concentration: 2,
     averageCosine: 0.65,
+    cellTemperatureC: 55.36,
     sepAreaM2: 0.2,
     fepAreaM2: 0.1,
     averagePowerW: 50,

@@ -67,9 +67,10 @@ export default function App() {
           через <code>@sep/core</code>, справочники — <code>@sep/data</code>.
         </p>
         <p className="notice">
-          Тепловая модель <code>THERMAL_CONCENTRATION</code> / <code>eta_FEP_eff</code> не
-          реализована и отключена: используется постоянный КПД (режим{' '}
-          <code>CONSTANT</code>) до появления дополнительных инженерных данных.
+          Температура СЭП берётся из инженерных таблиц и показывается в результатах.
+          На мощность она не влияет: КПД остаётся постоянным (режим <code>CONSTANT</code>).
+          Поправка <code>THERMAL_CONCENTRATION</code> / <code>eta_FEP_eff</code> по-прежнему
+          выключена — для неё нет <code>gamma_P</code> и зависимости КПД от концентрации.
         </p>
       </header>
 

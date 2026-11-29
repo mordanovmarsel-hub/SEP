@@ -1,4 +1,5 @@
 import { calculateAverageCosine } from '../cosine';
+import { calculateCellTemperatureC } from '../temperature';
 import { evaluateConstraints, isStructurallyFeasible } from '../constraints';
 import { calculateMass } from '../mass';
 import {
@@ -41,6 +42,7 @@ interface CandidateContext {
   material: ConcentratorMaterial | null;
   concentration: number;
   averageCosine: number;
+  cellTemperatureC: number;
   area: AreaTick;
   maxSepAreaM2: number;
 }
@@ -125,6 +127,7 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
     material,
     concentration,
     averageCosine,
+    cellTemperatureC,
     area,
     maxSepAreaM2,
   } = context;
@@ -187,6 +190,7 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
     altitudeKm: input.altitudeKm,
     concentration,
     averageCosine,
+    cellTemperatureC,
     sepAreaM2,
     fepAreaM2,
     averagePowerW,
@@ -216,7 +220,8 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
  * - K>1 with an empty materials list produce zero candidates.
  *
  * Guarantee: `totalFeasible === solutions.length`.
- * v1 always uses `EFFICIENCY_MODEL = CONSTANT`.
+ * v1 always uses `EFFICIENCY_MODEL = CONSTANT`. `TEMPERATURE_MODEL = TABLE`
+ * adds `cellTemperatureC` from the Issue #17 tables and does not change power.
  */
 export function calculateSep(input: SepCalculationInput): SepCalculationResult {
   validateSepCalculationInput(input);
@@ -251,6 +256,11 @@ export function calculateSep(input: SepCalculationInput): SepCalculationResult {
           altitudeKm: input.altitudeKm,
           concentration,
         });
+        const cellTemperatureC = calculateCellTemperatureC({
+          altitudeKm: input.altitudeKm,
+          concentration,
+          structureType,
+        });
 
         if (concentration === 1) {
           for (const area of areaTicks) {
@@ -262,6 +272,7 @@ export function calculateSep(input: SepCalculationInput): SepCalculationResult {
               material: null,
               concentration,
               averageCosine,
+              cellTemperatureC,
               area,
               maxSepAreaM2,
             });
@@ -282,6 +293,7 @@ export function calculateSep(input: SepCalculationInput): SepCalculationResult {
               material,
               concentration,
               averageCosine,
+              cellTemperatureC,
               area,
               maxSepAreaM2,
             });

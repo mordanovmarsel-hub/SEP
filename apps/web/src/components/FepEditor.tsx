@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react';
+import {
+  PHOTOVOLTAIC_CELLS,
+  catalogPhotovoltaicCellLabel,
+} from '@sep/data';
 import { importCsvFile } from '../lib/csv.ts';
-import { createFepDraft, type FepDraft } from '../lib/form.ts';
+import { appendCatalogFep, createFepDraft, type FepDraft } from '../lib/form.ts';
 
 interface FepEditorProps {
   feps: readonly FepDraft[];
@@ -11,6 +15,7 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [catalogId, setCatalogId] = useState<string>(PHOTOVOLTAIC_CELLS[0]?.id ?? '');
 
   function updateFep(id: string, patch: Partial<FepDraft>): void {
     onChange(
@@ -24,6 +29,14 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
 
   function addFep(): void {
     onChange([...feps, createFepDraft(feps)]);
+  }
+
+  function addCatalogFep(): void {
+    const cell = PHOTOVOLTAIC_CELLS.find((item) => item.id === catalogId);
+    if (cell === undefined) {
+      return;
+    }
+    onChange(appendCatalogFep(feps, cell));
   }
 
   async function handleCsvFile(file: File): Promise<void> {
@@ -43,10 +56,31 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
     <fieldset className="panel">
       <legend>ФЭП</legend>
       <p className="hint">
-        Каталога готовых элементов нет — задайте название и КПД самостоятельно
-        или загрузите локальный CSV. КПД вводится в процентах (например 30 → в
-        расчёт уходит 0.30).
+        Выберите паспортный ФЭП или задайте название и КПД самостоятельно.
+        Можно загрузить локальный CSV. КПД вводится в процентах (например 30 → в
+        расчёт уходит 0.30). В каталоге — опубликованный КПД AM0, BOL.
+        Поглощение, эмиссивность и температурный коэффициент КПД в этих
+        паспортах не приведены и в расчёт не входят.
       </p>
+      <div className="fep-catalog">
+        <label>
+          Каталог ФЭП
+          <select
+            name="fep-catalog"
+            value={catalogId}
+            onChange={(event) => setCatalogId(event.target.value)}
+          >
+            {PHOTOVOLTAIC_CELLS.map((cell) => (
+              <option key={cell.id} value={cell.id} title={cell.conditions}>
+                {catalogPhotovoltaicCellLabel(cell)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="button-secondary" onClick={addCatalogFep}>
+          Добавить из каталога
+        </button>
+      </div>
       <ul className="fep-list">
         {feps.map((fep, index) => (
           <li key={fep.id} className="fep-row">

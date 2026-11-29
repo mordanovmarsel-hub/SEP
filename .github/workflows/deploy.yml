@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Ветка, которую опубликовать на Pages
+        required: true
+        default: main
+        type: string
 
 concurrency:
   group: pages
@@ -22,6 +29,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Push публикует тот коммит, который попал в main.
+          # Ручной запуск публикует вершину ветки из поля branch.
+          # github.event.inputs пуст вне workflow_dispatch, поэтому push не ломается.
+          ref: ${{ github.event.inputs.branch || github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

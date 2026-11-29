@@ -108,6 +108,21 @@ describe('sortSolutions', () => {
     expect(sorted).toEqual(SOLUTIONS);
     expect(sorted).not.toBe(SOLUTIONS);
   });
+
+  it('sorts by cell temperature inside each Pareto group', () => {
+    const solutions = [
+      testSolution({ id: 'n-hot', isPareto: false, cellTemperatureC: 90 }),
+      testSolution({ id: 'p-hot', isPareto: true, cellTemperatureC: 80 }),
+      testSolution({ id: 'n-cold', isPareto: false, cellTemperatureC: 40 }),
+      testSolution({ id: 'p-cold', isPareto: true, cellTemperatureC: 50 }),
+    ];
+
+    expect(
+      sortSolutions(solutions, { key: 'cellTemperatureC', direction: 'asc' }).map(
+        (solution) => solution.id,
+      ),
+    ).toEqual(['p-cold', 'p-hot', 'n-cold', 'n-hot']);
+  });
 });
 
 describe('toggleSort', () => {

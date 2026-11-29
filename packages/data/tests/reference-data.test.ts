@@ -4,8 +4,10 @@ import * as data from '../src/index';
 import {
   CONCENTRATOR_MATERIALS,
   CONCENTRATOR_MATERIALS_BY_ID,
+  PHOTOVOLTAIC_CELLS,
   STRUCTURE_LABELS,
   STRUCTURES,
+  catalogPhotovoltaicCellLabel,
 } from '../src/index';
 
 const APPROVED_MATERIALS = [
@@ -75,14 +77,29 @@ describe('structure presentation labels', () => {
   });
 });
 
-describe('catalogue boundary', () => {
-  test('does not export a FEP / photovoltaic cell catalogue', () => {
-    const exportedNames = Object.keys(data);
+describe('photovoltaic cell catalogue', () => {
+  test('lists 20 to 30 published cells at or above 15% AM0', () => {
+    expect(PHOTOVOLTAIC_CELLS.length).toBeGreaterThanOrEqual(20);
+    expect(PHOTOVOLTAIC_CELLS.length).toBeLessThanOrEqual(30);
 
-    expect(exportedNames.some((name) => /fep|photovoltaic|cell/i.test(name))).toBe(
-      false,
-    );
-    expect('PHOTOVOLTAIC_CELLS' in data).toBe(false);
+    const ids = PHOTOVOLTAIC_CELLS.map((cell) => cell.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const cell of PHOTOVOLTAIC_CELLS) {
+      expect(cell.efficiencyPercent).toBeGreaterThanOrEqual(15);
+      expect(cell.efficiencyPercent).toBeLessThanOrEqual(100);
+      expect(cell.manufacturer.trim().length).toBeGreaterThan(0);
+      expect(cell.name.trim().length).toBeGreaterThan(0);
+      expect(cell.conditions.trim().length).toBeGreaterThan(0);
+      expect(cell.sourceLabel.trim().length).toBeGreaterThan(0);
+      expect(cell.sourceUrl.startsWith('https://')).toBe(true);
+      expect(catalogPhotovoltaicCellLabel(cell)).toContain(cell.name);
+      expect(catalogPhotovoltaicCellLabel(cell)).toContain(`${cell.efficiencyPercent}%`);
+    }
+  });
+
+  test('is exported from the package entry', () => {
+    expect(data.PHOTOVOLTAIC_CELLS).toBe(PHOTOVOLTAIC_CELLS);
   });
 
   test('does not duplicate mass coefficients', () => {

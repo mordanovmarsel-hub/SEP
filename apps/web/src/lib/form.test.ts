@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { PHOTOVOLTAIC_CELLS } from '@sep/data';
 import {
   DEFAULT_FORM,
   FormValidationError,
+  appendCatalogFep,
   buildCalculationInput,
   createFepDraft,
   type CalculationFormValues,
@@ -83,5 +85,44 @@ describe('buildCalculationInput', () => {
     expect(second.name).toBe('ФЭП 2');
     expect(first.efficiencyPercent).toBe('');
     expect(second.efficiencyPercent).toBe('');
+  });
+
+  it('replaces the blank placeholder with a catalogue cell and keeps its id', () => {
+    const cell = PHOTOVOLTAIC_CELLS[0];
+    expect(cell).toBeDefined();
+    if (cell === undefined) {
+      return;
+    }
+
+    const next = appendCatalogFep(DEFAULT_FORM.feps, cell);
+    expect(next).toEqual([
+      {
+        id: 'fep-1',
+        name: `${cell.manufacturer} ${cell.name}`,
+        efficiencyPercent: String(cell.efficiencyPercent),
+      },
+    ]);
+    expect(buildCalculationInput(filledForm({ feps: next })).photovoltaicCells[0]).toEqual({
+      id: 'fep-1',
+      name: `${cell.manufacturer} ${cell.name}`,
+      efficiency: cell.efficiencyPercent / 100,
+    });
+  });
+
+  it('appends a catalogue cell when the list is already filled', () => {
+    const cell = PHOTOVOLTAIC_CELLS.find((item) => item.efficiencyPercent === 29.5);
+    expect(cell).toBeDefined();
+    if (cell === undefined) {
+      return;
+    }
+
+    const current = filledForm().feps;
+    const next = appendCatalogFep(current, cell);
+    expect(next).toHaveLength(2);
+    expect(next[1]).toMatchObject({
+      id: 'fep-2',
+      name: `${cell.manufacturer} ${cell.name}`,
+      efficiencyPercent: '29.5',
+    });
   });
 });

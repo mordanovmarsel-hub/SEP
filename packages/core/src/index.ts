@@ -5,6 +5,16 @@ export {
 export type { AverageCosineParams } from './cosine';
 
 export {
+  CellTemperatureError,
+  TEMPERATURE_ALTITUDE_ANCHORS_KM,
+  TEMPERATURE_AT_K1_C,
+  TEMPERATURE_BY_CONCENTRATION_C,
+  TEMPERATURE_CONCENTRATION_ANCHORS,
+  calculateCellTemperatureC,
+} from './temperature';
+export type { CellTemperatureParams } from './temperature';
+
+export {
   AveragePowerError,
   calculateAveragePower,
 } from './power';
@@ -19,6 +29,7 @@ export type { MassParams, MassResult } from './mass';
 export {
   DEFAULT_PARETO_CRITERIA,
   EFFICIENCY_MODEL,
+  TEMPERATURE_MODEL,
   FRAME_MAX_CONCENTRATION,
   GENERATOR_CONCENTRATIONS,
   HONEYCOMB_MAX_CONCENTRATION,
@@ -38,6 +49,7 @@ export type {
   ConcentratorMaterial,
   EfficiencyModel,
   GeneratorConcentration,
+  TemperatureModel,
   ParetoMetric,
   ParetoSense,
   PhotovoltaicCell,

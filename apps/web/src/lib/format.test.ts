@@ -10,6 +10,7 @@ import {
   formatPowerW,
   formatSolutionHover,
   formatStructure,
+  formatTemperatureC,
   formatWPerKg,
 } from './format.ts';
 import { efficiencyFractionToPercent, percentToEfficiencyFraction } from './efficiency.ts';
@@ -22,6 +23,8 @@ describe('display formatters', () => {
     expect(formatPowerW(28.94)).toBe('28.9');
     expect(formatMassKg(0.326)).toBe('0.326');
     expect(formatWPerKg(88.773)).toBe('88.77');
+    expect(formatTemperatureC(68.411)).toBe('68.411');
+    expect(formatTemperatureC(76.37)).toBe('76.370');
   });
 
   it('shows efficiency as percent and K=1 as «Концентратор отсутствует»', () => {
@@ -54,6 +57,7 @@ describe('display formatters', () => {
       `Материал: ${CONCENTRATOR_ABSENT_LABEL}`,
     );
     expect(formatSolutionHover(withMaterial)).toContain('Материал: BK7');
+    expect(formatSolutionHover(withMaterial)).toContain('T: 55.360 °C');
   });
 });
 

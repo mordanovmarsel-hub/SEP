@@ -5,6 +5,7 @@ import {
   SepCalculationError,
   calculateAverageCosine,
   calculateAveragePower,
+  calculateCellTemperatureC,
   calculateMass,
   calculateSep,
   evaluateConstraints,
@@ -98,6 +99,21 @@ function expectInvariants(result: ReturnType<typeof calculateSep>, input: SepCal
     expect(solution.concentration).toBeGreaterThanOrEqual(1);
     expect(solution.concentration).toBeLessThanOrEqual(9);
     expect(Number.isInteger(solution.concentration)).toBe(true);
+    expect(solution.cellTemperatureC).toBe(
+      calculateCellTemperatureC({
+        altitudeKm: solution.altitudeKm,
+        concentration: solution.concentration,
+        structureType: solution.structureType,
+      }),
+    );
+    expect(solution.averagePowerW).toBe(
+      calculateAveragePower({
+        sepAreaM2: solution.sepAreaM2,
+        fepEfficiency: solution.fepEfficiency,
+        concentration: solution.concentration,
+        averageCosine: solution.averageCosine,
+      }),
+    );
 
     if (solution.structureType === 'honeycomb') {
       expect(solution.concentration).toBeLessThanOrEqual(2);

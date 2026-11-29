@@ -17,6 +17,7 @@ export type {
 
 export {
   EFFICIENCY_MODEL,
+  TEMPERATURE_MODEL,
   FRAME_MAX_CONCENTRATION,
   GENERATOR_CONCENTRATIONS,
   HONEYCOMB_MAX_CONCENTRATION,
@@ -31,6 +32,7 @@ export {
 export type {
   EfficiencyModel,
   GeneratorConcentration,
+  TemperatureModel,
 } from './constants';
 
 export { SepCalculationError } from './errors';
