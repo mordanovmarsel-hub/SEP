@@ -10,12 +10,13 @@ import {
   formatPowerW,
   formatStructure,
   formatTemperatureC,
+  formatEfficiencyPercent,
   formatWPerKg,
 } from '../lib/format.ts';
 import { describeParetoSolution } from '../lib/pareto-description.ts';
 import { type SortKey, type SortState, toggleSort } from '../lib/sort.ts';
 
-const RESULTS_COLUMN_COUNT = 15;
+const RESULTS_COLUMN_COUNT = 17;
 
 interface ResultsTableProps {
   solutions: readonly SepSolution[];
@@ -38,6 +39,7 @@ export function ResultsTable({
 }: ResultsTableProps) {
   const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showComparison, setShowComparison] = useState(false);
 
   useEffect(() => {
     selectedRowRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -53,10 +55,17 @@ export function ResultsTable({
         раскрывает функцию оптимизации, ключевой параметр и конфигурацию.
       </p>
       <div className="table-scroll">
+        <label className="check">
+          <input type="checkbox" checked={showComparison} onChange={(event) => setShowComparison(event.target.checked)} />
+          Показать CONSTANT только для сравнения мощности
+        </label>
+        {showComparison ? <p className="hint">Сравнивается мощность той же конфигурации. Допустимость и Парето определены по рабочему КПД с поправками.</p> : null}
         <table className="results-table" data-testid="results-table">
           <thead>
             <tr>
               <th scope="col">ФЭП</th>
+              <th scope="col">КПД исходный</th>
+              <th scope="col">КПД рабочий</th>
               <th scope="col">Конструкция</th>
               <th scope="col">Материал</th>
               <th scope="col">H</th>
@@ -66,6 +75,7 @@ export function ResultsTable({
               <th scope="col">cos(alpha)</th>
               <SortHeader label="T, °C" column="cellTemperatureC" sort={sort} onSortChange={onSortChange} />
               <SortHeader label="Power" column="averagePowerW" sort={sort} onSortChange={onSortChange} />
+              {showComparison ? <th scope="col">Power CONSTANT, Вт</th> : null}
               <SortHeader label="Mass" column="totalMassKg" sort={sort} onSortChange={onSortChange} />
               <SortHeader label="W/kg" column="powerToMassWPerKg" sort={sort} onSortChange={onSortChange} />
               <SortHeader
@@ -96,6 +106,10 @@ export function ResultsTable({
                     onClick={() => onSelect(solution.id)}
                   >
                     <td>{solution.photovoltaicCellName}</td>
+                    <td>{formatEfficiencyPercent(solution.fepReferenceEfficiency)}</td>
+                    <td title={`F_conc=${solution.concentrationEfficiencyFactor}; F_temp=${solution.temperatureEfficiencyFactor}. ${solution.efficiencyApproximation}`}>
+                      {formatEfficiencyPercent(solution.fepEfficiency)}
+                    </td>
                     <td>{formatStructure(solution.structureType)}</td>
                     <td>
                       {formatMaterialName(
@@ -110,6 +124,7 @@ export function ResultsTable({
                     <td>{formatCosine(solution.averageCosine)}</td>
                     <td>{formatTemperatureC(solution.cellTemperatureC)}</td>
                     <td>{formatPowerW(solution.averagePowerW)}</td>
+                    {showComparison ? <td>{formatPowerW(solution.constantAveragePowerW)}</td> : null}
                     <td>{formatMassKg(solution.totalMassKg)}</td>
                     <td>{formatWPerKg(solution.powerToMassWPerKg)}</td>
                     <td>{formatPowerW(solution.powerMarginW)}</td>
@@ -144,6 +159,7 @@ export function ResultsTable({
                       solution={solution}
                       front={paretoFront}
                       criteria={paretoCriteria}
+                      columnCount={RESULTS_COLUMN_COUNT + (showComparison ? 1 : 0)}
                     />
                   ) : null}
                 </Fragment>
@@ -167,16 +183,18 @@ function ParetoDescriptionRow({
   solution,
   front,
   criteria,
+  columnCount,
 }: {
   solution: SepSolution;
   front: readonly SepSolution[];
   criteria: readonly ParetoMetric[];
+  columnCount: number;
 }) {
   const description = describeParetoSolution(solution, front, criteria);
 
   return (
     <tr className="solution-description" id={`solution-description-${solution.id}`}>
-      <td colSpan={RESULTS_COLUMN_COUNT}>
+      <td colSpan={columnCount}>
         <div className="solution-description-body" data-testid="pareto-solution-description">
           <p>
             <span className="solution-description-label">Функция оптимизации.</span>{' '}

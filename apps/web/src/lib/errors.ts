@@ -51,6 +51,7 @@ export function mapCalculationError(error: unknown): string {
   }
 
   if (error instanceof SepCalculationError) {
+    if (error.message.startsWith('Некорректная поправка КПД:')) return error.message;
     for (const entry of CORE_MESSAGE_MAP) {
       if (entry.pattern.test(error.message)) {
         return entry.message;

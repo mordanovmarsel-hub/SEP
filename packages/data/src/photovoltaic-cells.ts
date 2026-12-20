@@ -1,11 +1,14 @@
+import type { ThermalEfficiencyParameters } from '@sep/core';
+import { AZUR_3G30A_THERMAL, AZUR_3G30C_THERMAL, XTJ_PRIME_THERMAL } from './thermal-photovoltaic';
+
 /**
  * Published space solar cells for the selection list.
  * Efficiencies are AM0 beginning-of-life values copied from manufacturer
  * datasheets or from NASA State-of-the-Art Small Spacecraft Technology,
  * Power, 2023, Table 3-1. Nothing here is estimated.
  *
- * These sources do not state alpha_solar, thermal emissivity, or gamma_P,
- * so those fields are not stored and do not affect efficiency.
+ * Three entries also carry documented thermal/concentration estimates.
+ * Measured reference efficiencies and estimated curves remain distinct.
  */
 export interface CatalogPhotovoltaicCell {
   id: string;
@@ -16,6 +19,7 @@ export interface CatalogPhotovoltaicCell {
   conditions: string;
   sourceLabel: string;
   sourceUrl: string;
+  thermal?: ThermalEfficiencyParameters;
 }
 
 const NASA_SOA_2023 = {
@@ -24,7 +28,7 @@ const NASA_SOA_2023 = {
   conditions: 'AM0, BOL',
 } as const;
 
-export const PHOTOVOLTAIC_CELLS = [
+export const PHOTOVOLTAIC_CELLS: readonly CatalogPhotovoltaicCell[] = [
   {
     id: 'azur-s32',
     manufacturer: 'AZUR SPACE',
@@ -41,6 +45,7 @@ export const PHOTOVOLTAIC_CELLS = [
   },
   {
     id: 'azur-3g30c-advanced',
+    thermal: AZUR_3G30C_THERMAL,
     manufacturer: 'AZUR SPACE',
     name: '3G30C-Advanced',
     efficiencyPercent: 29.5,
@@ -51,6 +56,7 @@ export const PHOTOVOLTAIC_CELLS = [
   },
   {
     id: 'azur-3g30a-advanced',
+    thermal: AZUR_3G30A_THERMAL,
     manufacturer: 'AZUR SPACE',
     name: '3G30A-Advanced',
     efficiencyPercent: 29.2,
@@ -182,6 +188,7 @@ export const PHOTOVOLTAIC_CELLS = [
   },
   {
     id: 'spectrolab-xtj-prime',
+    thermal: XTJ_PRIME_THERMAL,
     manufacturer: 'Spectrolab',
     name: 'XTJ Prime',
     efficiencyPercent: 30.7,
@@ -211,7 +218,10 @@ export const PHOTOVOLTAIC_CELLS = [
     efficiencyPercent: 31.6,
     ...NASA_SOA_2023,
   },
-] as const satisfies readonly CatalogPhotovoltaicCell[];
+];
+
+/** Only complete K=1…9 datasets are offered for the main calculation. */
+export const THERMAL_PHOTOVOLTAIC_CELLS = PHOTOVOLTAIC_CELLS.filter((cell) => cell.thermal !== undefined);
 
 export type CatalogPhotovoltaicCellId = (typeof PHOTOVOLTAIC_CELLS)[number]['id'];
 

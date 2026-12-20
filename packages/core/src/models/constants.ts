@@ -1,13 +1,12 @@
 /**
- * Approved v1 efficiency model. Thermal / concentration-dependent
- * efficiency is out of scope and must not change these results.
+ * Issue #22 default. CONSTANT remains an explicit diagnostic comparison.
  */
-export const EFFICIENCY_MODEL = 'CONSTANT' as const;
-export type EfficiencyModel = typeof EFFICIENCY_MODEL;
+export const EFFICIENCY_MODEL = 'THERMAL_CONCENTRATION' as const;
+export type EfficiencyModel = 'THERMAL_CONCENTRATION' | 'CONSTANT';
 
 /**
  * Approved Issue #17 temperature source. Engineering tables supply
- * `cellTemperatureC` and do not feed back into {@link EFFICIENCY_MODEL}.
+ * `cellTemperatureC` for the effective efficiency correction.
  */
 export const TEMPERATURE_MODEL = 'TABLE' as const;
 export type TemperatureModel = typeof TEMPERATURE_MODEL;

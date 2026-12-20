@@ -4,14 +4,30 @@
  */
 export type StructureType = 'honeycomb' | 'frame';
 
-/**
- * User-defined photovoltaic cell for the CONSTANT efficiency model.
- * `efficiency` is a fraction (0.30 = 30%). Do not invent catalogue FEP values.
- */
+export interface EfficiencyPoint {
+  concentration: number;
+  efficiency: number;
+}
+
+/** Values at one common reference temperature and spectrum. No extrapolation. */
+export interface ThermalEfficiencyParameters {
+  referenceTemperatureC: number;
+  /** Relative coefficient, 1/°C (not percent/°C or percentage points/°C). */
+  gammaPowerPerC: number;
+  efficiencyVsConcentration: readonly EfficiencyPoint[];
+  approximation: string;
+  sourceUrls: readonly string[];
+  minTemperatureC?: number;
+  maxTemperatureC?: number;
+}
+
+/** `efficiency` is the reference fraction at K=1 (0.30 = 30%). */
 export interface PhotovoltaicCell {
   id: string;
   name: string;
   efficiency: number;
+  /** Required in the default THERMAL_CONCENTRATION mode. */
+  thermal?: ThermalEfficiencyParameters;
 }
 
 export interface ConcentratorMaterial {
@@ -53,6 +69,8 @@ export interface SepCalculationInput {
   structures: readonly StructureType[];
   concentratorMaterials: readonly ConcentratorMaterial[];
   paretoCriteria?: readonly ParetoMetric[];
+  /** CONSTANT is available only as an explicit diagnostic comparison. */
+  efficiencyModel?: 'THERMAL_CONCENTRATION' | 'CONSTANT';
 }
 
 /**
@@ -70,6 +88,13 @@ export interface SepSolution {
   photovoltaicCellId: string;
   photovoltaicCellName: string;
   fepEfficiency: number;
+  fepReferenceEfficiency: number;
+  concentrationEfficiencyFactor: number;
+  temperatureEfficiencyFactor: number;
+  efficiencyModel: 'THERMAL_CONCENTRATION' | 'CONSTANT';
+  efficiencyApproximation: string;
+  /** Same configuration, reference efficiency; not a separate feasible result. */
+  constantAveragePowerW: number;
 
   structureType: StructureType;
 
@@ -123,7 +148,7 @@ export interface SepCalculationResult {
 }
 
 /**
- * Canonical top-level API. v1 always uses EFFICIENCY_MODEL = CONSTANT.
+ * Canonical API. Default THERMAL_CONCENTRATION; explicit CONSTANT for comparisons.
  */
 export type CalculateSep = (input: SepCalculationInput) => SepCalculationResult;
 

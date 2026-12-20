@@ -22,8 +22,8 @@ import type {
   SepSolution,
 } from '../src/index';
 
-test('public v1 contracts are constructible and CONSTANT-only', () => {
-  expect(EFFICIENCY_MODEL).toBe('CONSTANT');
+test('public v1 contracts are constructible with THERMAL_CONCENTRATION default', () => {
+  expect(EFFICIENCY_MODEL).toBe('THERMAL_CONCENTRATION');
   expect(TEMPERATURE_MODEL).toBe('TABLE');
   expect(GENERATOR_CONCENTRATIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   expect(HONEYCOMB_MAX_CONCENTRATION).toBe(2.3);
@@ -72,6 +72,12 @@ test('public v1 contracts are constructible and CONSTANT-only', () => {
     photovoltaicCellId: cell.id,
     photovoltaicCellName: cell.name,
     fepEfficiency: cell.efficiency,
+    fepReferenceEfficiency: 0.3,
+    concentrationEfficiencyFactor: 1,
+    temperatureEfficiencyFactor: 1,
+    efficiencyModel: 'CONSTANT',
+    efficiencyApproximation: '',
+    constantAveragePowerW: 2500,
     structureType: 'honeycomb',
     concentratorMaterialId: null,
     concentratorMaterialName: null,

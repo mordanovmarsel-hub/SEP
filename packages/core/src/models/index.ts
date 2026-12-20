@@ -3,6 +3,8 @@ export {
   PARETO_METRIC_SENSE,
 } from './types';
 export type {
+  EfficiencyPoint,
+  ThermalEfficiencyParameters,
   CalculateSep,
   ConcentratorMaterial,
   ParetoMetric,

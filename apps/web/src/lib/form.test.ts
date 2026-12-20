@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHOTOVOLTAIC_CELLS } from '@sep/data';
+import { THERMAL_PHOTOVOLTAIC_CELLS as PHOTOVOLTAIC_CELLS } from '@sep/data';
 import {
   DEFAULT_FORM,
   FormValidationError,
@@ -14,7 +14,7 @@ function filledForm(
 ): CalculationFormValues {
   return {
     ...DEFAULT_FORM,
-    feps: [{ id: 'fep-1', name: 'ФЭП 1', efficiencyPercent: '30' }],
+    feps: [{ id: 'fep-1', name: 'ФЭП 1', efficiencyPercent: '30', referenceTemperatureC: '25', gammaPowerPercentPerC: '-0.2', concentrationCurve: '1:30; 3:32; 9:28' }],
     ...overrides,
   };
 }
@@ -22,7 +22,7 @@ function filledForm(
 describe('buildCalculationInput', () => {
   it('converts a user-entered efficiency percent to a core fraction', () => {
     const input = buildCalculationInput(filledForm());
-    expect(input.photovoltaicCells).toEqual([
+    expect(input.photovoltaicCells).toMatchObject([
       { id: 'fep-1', name: 'ФЭП 1', efficiency: 0.3 },
     ]);
   });
@@ -95,18 +95,35 @@ describe('buildCalculationInput', () => {
     }
 
     const next = appendCatalogFep(DEFAULT_FORM.feps, cell);
-    expect(next).toEqual([
+    expect(next).toMatchObject([
       {
         id: 'fep-1',
         name: `${cell.manufacturer} ${cell.name}`,
         efficiencyPercent: String(cell.efficiencyPercent),
       },
     ]);
-    expect(buildCalculationInput(filledForm({ feps: next })).photovoltaicCells[0]).toEqual({
+    expect(buildCalculationInput(filledForm({ feps: next })).photovoltaicCells[0]).toMatchObject({
       id: 'fep-1',
       name: `${cell.manufacturer} ${cell.name}`,
       efficiency: cell.efficiencyPercent / 100,
     });
+  });
+
+  it('requires gamma_P and a full curve even after a legacy CSV import', () => {
+    const form = filledForm();
+    const cell = form.feps[0]!;
+    expect(() => buildCalculationInput({ ...form, feps: [{ ...cell, gammaPowerPercentPerC: '' }] })).toThrow(/gamma_P/);
+    expect(() => buildCalculationInput({ ...form, feps: [{ ...cell, concentrationCurve: '1:30; 8:32' }] })).toThrow(/1…9/);
+    expect(() => buildCalculationInput({ ...form, feps: [{ ...cell, concentrationCurve: '1:29; 9:32' }] })).toThrow(/исходным КПД/);
+  });
+
+  it('converts relative percent per degree to inverse degrees and keeps K=1 reference', () => {
+    const input = buildCalculationInput(filledForm());
+    expect(input.efficiencyModel).toBe('THERMAL_CONCENTRATION');
+    expect(input.photovoltaicCells[0]?.thermal?.gammaPowerPerC).toBe(-0.002);
+    expect(input.photovoltaicCells[0]?.thermal?.efficiencyVsConcentration).toEqual([
+      { concentration: 1, efficiency: 0.3 }, { concentration: 3, efficiency: 0.32 }, { concentration: 9, efficiency: 0.28 },
+    ]);
   });
 
   it('appends a catalogue cell when the list is already filled', () => {
@@ -124,5 +141,12 @@ describe('buildCalculationInput', () => {
       name: `${cell.manufacturer} ${cell.name}`,
       efficiencyPercent: '29.5',
     });
+  });
+
+  it('preserves a manually started thermal draft when adding a catalogue cell', () => {
+    const manual = { ...createFepDraft([]), gammaPowerPercentPerC: '-0.2' };
+    const next = appendCatalogFep([manual], PHOTOVOLTAIC_CELLS[0]!);
+    expect(next).toHaveLength(2);
+    expect(next[0]).toBe(manual);
   });
 });

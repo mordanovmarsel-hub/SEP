@@ -5,6 +5,7 @@ import {
   MIN_FEP_EFFICIENCY_EXCLUSIVE,
 } from './constants';
 import { SepCalculationError } from './errors';
+import { validateThermalEfficiency } from '../efficiency';
 import {
   DEFAULT_PARETO_CRITERIA,
   type ConcentratorMaterial,
@@ -173,6 +174,10 @@ export function validateSepCalculationInput(input: SepCalculationInput): void {
   }
 
   input.photovoltaicCells.forEach(requirePhotovoltaicCell);
+  if (input.efficiencyModel !== undefined && input.efficiencyModel !== 'CONSTANT' && input.efficiencyModel !== 'THERMAL_CONCENTRATION') {
+    throw new SepCalculationError('Invalid efficiencyModel');
+  }
+  if (input.efficiencyModel !== 'CONSTANT') input.photovoltaicCells.forEach(validateThermalEfficiency);
   requireUniqueIds(
     input.photovoltaicCells.map((cell) => cell.id),
     'photovoltaicCells',

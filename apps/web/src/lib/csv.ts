@@ -1,4 +1,5 @@
-import { nextFepId, type FepDraft } from './form.ts';
+import { validateThermalEfficiency } from '@sep/core';
+import { buildThermalParameters, nextFepId, type FepDraft } from './form.ts';
 
 export class CsvImportError extends Error {
   constructor(message: string) {
@@ -225,6 +226,10 @@ export function parseFepCsv(text: string): FepDraft[] {
     throw new CsvImportError('В CSV нет строк с данными ФЭП.');
   }
 
+  const thermalIndices = ['referencetemperaturec', 'gammapowerpercentperc', 'etavsk'].map((name) => header.cells.findIndex((value) => normalizeHeader(value) === name));
+  const hasThermal = thermalIndices.some((index) => index >= 0);
+  if (hasThermal && thermalIndices.some((index) => index < 0)) throw new CsvImportError('Для поправок CSV должен содержать referenceTemperatureC, gammaPowerPercentPerC и etaVsK.');
+
   const feps: FepDraft[] = [];
 
   for (const record of data) {
@@ -254,11 +259,21 @@ export function parseFepCsv(text: string): FepDraft[] {
       );
     }
 
-    feps.push({
+    const draft: FepDraft = {
       id: nextFepId(feps),
       name,
       efficiencyPercent: String(efficiencyPercent),
-    });
+      ...(hasThermal ? {
+        referenceTemperatureC: record.cells[thermalIndices[0]!] ?? '',
+        gammaPowerPercentPerC: record.cells[thermalIndices[1]!] ?? '',
+        concentrationCurve: record.cells[thermalIndices[2]!] ?? '',
+      } : {}),
+    };
+    if (hasThermal) {
+      try { validateThermalEfficiency({ id: draft.id, name, efficiency: efficiencyPercent / 100, thermal: buildThermalParameters(draft) }); }
+      catch (error) { throw new CsvImportError(`Строка ${line}: ${error instanceof Error ? error.message : 'некорректные поправки КПД'}`); }
+    }
+    feps.push(draft);
   }
 
   return feps;
@@ -279,7 +294,7 @@ export function applyCsvImport(
     return {
       feps,
       error: null,
-      status: `Загружено ФЭП: ${String(feps.length)}`,
+      status: `Загружено ФЭП: ${String(feps.length)}${feps.some((fep) => !fep.concentrationCurve) ? '. Заполните T_ref, gamma_P и таблицу КПД(K) перед расчётом.' : ''}`,
     };
   } catch (error) {
     const message =
