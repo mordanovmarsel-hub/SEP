@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import type { SepSolution } from '@sep/core';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type { ParetoMetric, SepSolution } from '@sep/core';
 import {
   formatAltitudeKm,
   formatAreaM2,
@@ -12,10 +12,15 @@ import {
   formatTemperatureC,
   formatWPerKg,
 } from '../lib/format.ts';
+import { describeParetoSolution } from '../lib/pareto-description.ts';
 import { type SortKey, type SortState, toggleSort } from '../lib/sort.ts';
+
+const RESULTS_COLUMN_COUNT = 15;
 
 interface ResultsTableProps {
   solutions: readonly SepSolution[];
+  paretoFront: readonly SepSolution[];
+  paretoCriteria: readonly ParetoMetric[];
   sort: SortState;
   selectedId: string | null;
   onSortChange: (sort: SortState) => void;
@@ -24,12 +29,15 @@ interface ResultsTableProps {
 
 export function ResultsTable({
   solutions,
+  paretoFront,
+  paretoCriteria,
   sort,
   selectedId,
   onSortChange,
   onSelect,
 }: ResultsTableProps) {
   const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     selectedRowRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -41,7 +49,8 @@ export function ResultsTable({
       <p className="hint">
         Числа округлены только для отображения. Парето-решения всегда сверху;
         выбранная сортировка применяется внутри групп. Строка связана с точкой
-        графика по идентификатору решения.
+        графика по идентификатору решения. Кнопка «Описание» у Парето-решения
+        раскрывает функцию оптимизации, ключевой параметр и конфигурацию.
       </p>
       <div className="table-scroll">
         <table className="results-table" data-testid="results-table">
@@ -77,43 +86,67 @@ export function ResultsTable({
           <tbody>
             {solutions.map((solution) => {
               const selected = solution.id === selectedId;
+              const expanded = solution.isPareto && solution.id === expandedId;
               return (
-                <tr
-                  key={solution.id}
-                  id={`solution-${solution.id}`}
-                  ref={selected ? selectedRowRef : undefined}
-                  className={selected ? 'is-selected' : undefined}
-                  onClick={() => onSelect(solution.id)}
-                >
-                  <td>{solution.photovoltaicCellName}</td>
-                  <td>{formatStructure(solution.structureType)}</td>
-                  <td>
-                    {formatMaterialName(
-                      solution.concentratorMaterialName,
-                      solution.concentration,
-                    )}
-                  </td>
-                  <td>{formatAltitudeKm(solution.altitudeKm)}</td>
-                  <td>{formatConcentration(solution.concentration)}</td>
-                  <td>{formatAreaM2(solution.sepAreaM2)}</td>
-                  <td>{formatAreaM2(solution.fepAreaM2)}</td>
-                  <td>{formatCosine(solution.averageCosine)}</td>
-                  <td>{formatTemperatureC(solution.cellTemperatureC)}</td>
-                  <td>{formatPowerW(solution.averagePowerW)}</td>
-                  <td>{formatMassKg(solution.totalMassKg)}</td>
-                  <td>{formatWPerKg(solution.powerToMassWPerKg)}</td>
-                  <td>{formatPowerW(solution.powerMarginW)}</td>
-                  <td>{formatMassKg(solution.massMarginKg)}</td>
-                  <td>
-                    {solution.isPareto ? (
-                      <span className="pareto-badge" title="Парето-оптимальное решение">
-                        ★ Парето
-                      </span>
-                    ) : (
-                      <span className="muted">—</span>
-                    )}
-                  </td>
-                </tr>
+                <Fragment key={solution.id}>
+                  <tr
+                    id={`solution-${solution.id}`}
+                    ref={selected ? selectedRowRef : undefined}
+                    className={selected ? 'is-selected' : undefined}
+                    onClick={() => onSelect(solution.id)}
+                  >
+                    <td>{solution.photovoltaicCellName}</td>
+                    <td>{formatStructure(solution.structureType)}</td>
+                    <td>
+                      {formatMaterialName(
+                        solution.concentratorMaterialName,
+                        solution.concentration,
+                      )}
+                    </td>
+                    <td>{formatAltitudeKm(solution.altitudeKm)}</td>
+                    <td>{formatConcentration(solution.concentration)}</td>
+                    <td>{formatAreaM2(solution.sepAreaM2)}</td>
+                    <td>{formatAreaM2(solution.fepAreaM2)}</td>
+                    <td>{formatCosine(solution.averageCosine)}</td>
+                    <td>{formatTemperatureC(solution.cellTemperatureC)}</td>
+                    <td>{formatPowerW(solution.averagePowerW)}</td>
+                    <td>{formatMassKg(solution.totalMassKg)}</td>
+                    <td>{formatWPerKg(solution.powerToMassWPerKg)}</td>
+                    <td>{formatPowerW(solution.powerMarginW)}</td>
+                    <td>{formatMassKg(solution.massMarginKg)}</td>
+                    <td>
+                      {solution.isPareto ? (
+                        <>
+                          <span className="pareto-badge" title="Парето-оптимальное решение">
+                            ★ Парето
+                          </span>
+                          <button
+                            type="button"
+                            className="description-toggle"
+                            data-testid={`pareto-description-${solution.id}`}
+                            aria-expanded={expanded}
+                            aria-controls={`solution-description-${solution.id}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setExpandedId(expanded ? null : solution.id);
+                            }}
+                          >
+                            Описание
+                          </button>
+                        </>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                  {expanded ? (
+                    <ParetoDescriptionRow
+                      solution={solution}
+                      front={paretoFront}
+                      criteria={paretoCriteria}
+                    />
+                  ) : null}
+                </Fragment>
               );
             })}
           </tbody>
@@ -128,6 +161,39 @@ interface SortHeaderProps {
   column: SortKey;
   sort: SortState;
   onSortChange: (sort: SortState) => void;
+}
+
+function ParetoDescriptionRow({
+  solution,
+  front,
+  criteria,
+}: {
+  solution: SepSolution;
+  front: readonly SepSolution[];
+  criteria: readonly ParetoMetric[];
+}) {
+  const description = describeParetoSolution(solution, front, criteria);
+
+  return (
+    <tr className="solution-description" id={`solution-description-${solution.id}`}>
+      <td colSpan={RESULTS_COLUMN_COUNT}>
+        <div className="solution-description-body" data-testid="pareto-solution-description">
+          <p>
+            <span className="solution-description-label">Функция оптимизации.</span>{' '}
+            {description.objective}
+          </p>
+          <p>
+            <span className="solution-description-label">Ключевой параметр.</span>{' '}
+            {description.keyParameter}
+          </p>
+          <p>
+            <span className="solution-description-label">Конфигурация.</span>{' '}
+            {description.configuration}
+          </p>
+        </div>
+      </td>
+    </tr>
+  );
 }
 
 function SortHeader({ label, column, sort, onSortChange }: SortHeaderProps) {
