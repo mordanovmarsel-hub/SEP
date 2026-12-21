@@ -45,6 +45,8 @@ export {
   validateSepCalculationInput,
 } from './models';
 export type {
+  EfficiencyPoint,
+  ThermalEfficiencyParameters,
   CalculateSep,
   ConcentratorMaterial,
   EfficiencyModel,
@@ -59,6 +61,8 @@ export type {
   StructureType,
   ValidateSepCalculationInput,
 } from './models';
+
+export { calculateEffectiveEfficiency, validateThermalEfficiency } from './efficiency';
 
 export {
   CONSTRAINT_VIOLATION_ORDER,

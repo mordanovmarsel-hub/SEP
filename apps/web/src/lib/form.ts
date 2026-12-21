@@ -1,4 +1,6 @@
-import type { ConcentratorMaterial, StructureType } from '@sep/core';
+import { validateThermalEfficiency } from '@sep/core';
+import type { EfficiencyPoint, SepCalculationInput, ThermalEfficiencyParameters } from '@sep/core';
+import type { StructureType } from '@sep/core';
 import { CONCENTRATOR_MATERIALS, type CatalogPhotovoltaicCell } from '@sep/data';
 import { percentToEfficiencyFraction } from './efficiency.ts';
 
@@ -6,6 +8,14 @@ export interface FepDraft {
   id: string;
   name: string;
   efficiencyPercent: string;
+  referenceTemperatureC?: string;
+  gammaPowerPercentPerC?: string;
+  /** UI percent points, e.g. "1:30; 3:31; 9:32". */
+  concentrationCurve?: string;
+  approximation?: string;
+  sourceUrls?: readonly string[];
+  minTemperatureC?: number;
+  maxTemperatureC?: number;
 }
 
 export interface CalculationFormValues {
@@ -42,11 +52,16 @@ export function createFepDraft(feps: readonly FepDraft[]): FepDraft {
     id,
     name: `ФЭП ${ordinal}`,
     efficiencyPercent: '',
+    referenceTemperatureC: '',
+    gammaPowerPercentPerC: '',
+    concentrationCurve: '',
   };
 }
 
 function isUntouchedDraft(fep: FepDraft): boolean {
-  return fep.name.trim().startsWith('ФЭП ') && fep.efficiencyPercent.trim() === '';
+  return fep.name.trim().startsWith('ФЭП ') && fep.efficiencyPercent.trim() === '' &&
+    !(fep.referenceTemperatureC ?? '').trim() && !(fep.gammaPowerPercentPerC ?? '').trim() &&
+    !(fep.concentrationCurve ?? '').trim();
 }
 
 /** Adds a published cell. A single untouched placeholder row is replaced. */
@@ -58,6 +73,15 @@ export function appendCatalogFep(
     id: nextFepId(feps),
     name: `${cell.manufacturer} ${cell.name}`,
     efficiencyPercent: String(cell.efficiencyPercent),
+    ...(cell.thermal ? {
+      referenceTemperatureC: String(cell.thermal.referenceTemperatureC),
+      gammaPowerPercentPerC: String(cell.thermal.gammaPowerPerC * 100),
+      concentrationCurve: cell.thermal.efficiencyVsConcentration.map((point) => `${point.concentration}:${point.efficiency * 100}`).join('; '),
+      approximation: cell.thermal.approximation,
+      sourceUrls: cell.thermal.sourceUrls,
+      minTemperatureC: cell.thermal.minTemperatureC,
+      maxTemperatureC: cell.thermal.maxTemperatureC,
+    } : {}),
   };
 
   if (feps.length === 1 && feps[0] !== undefined && isUntouchedDraft(feps[0])) {
@@ -104,19 +128,30 @@ function parsePositiveInteger(raw: string, label: string): number {
   return value;
 }
 
-export interface BuiltCalculationInput {
-  altitudeKm: number;
-  maxMassKg: number;
-  requiredPowerW: number;
-  maxPanelAreaM2: number;
-  panelCount: number;
-  photovoltaicCells: readonly {
-    id: string;
-    name: string;
-    efficiency: number;
-  }[];
-  structures: readonly StructureType[];
-  concentratorMaterials: readonly ConcentratorMaterial[];
+export type BuiltCalculationInput = SepCalculationInput;
+
+export function parseConcentrationCurve(raw: string): EfficiencyPoint[] {
+  if (raw.trim() === '') throw new FormValidationError('Укажите зависимость КПД от концентрации K=1…9.');
+  return raw.split(/[;\n]+/).filter((line) => line.trim() !== '').map((line) => {
+    const pair = line.trim().split(':');
+    if (pair.length !== 2) throw new FormValidationError('Таблица КПД: используйте формат K:КПД%, например 1:30; 9:32.');
+    return {
+      concentration: parseFiniteNumber(pair[0]!, 'K'),
+      efficiency: percentToEfficiencyFraction(parseFiniteNumber(pair[1]!, 'КПД(K)')),
+    };
+  });
+}
+
+export function buildThermalParameters(fep: FepDraft): ThermalEfficiencyParameters {
+  return {
+    referenceTemperatureC: parseFiniteNumber(fep.referenceTemperatureC ?? '', `T_ref «${fep.name}»`),
+    gammaPowerPerC: parseFiniteNumber(fep.gammaPowerPercentPerC ?? '', `gamma_P «${fep.name}»`) / 100,
+    efficiencyVsConcentration: parseConcentrationCurve(fep.concentrationCurve ?? ''),
+    approximation: fep.approximation ?? 'Пользовательская таблица КПД(K); линейная температурная поправка с постоянным gamma_P.',
+    sourceUrls: fep.sourceUrls ?? ['https://pvpmc.sandia.gov/modeling-guide/5-ac-system-output/pv-performance-metrics/normalized-efficiency/'],
+    minTemperatureC: fep.minTemperatureC,
+    maxTemperatureC: fep.maxTemperatureC,
+  };
 }
 
 /**
@@ -181,11 +216,15 @@ export function buildCalculationInput(
       );
     }
 
-    return {
+    const cell = {
       id: fep.id,
       name,
       efficiency: percentToEfficiencyFraction(efficiencyPercent),
+      thermal: buildThermalParameters(fep),
     };
+    try { validateThermalEfficiency(cell); }
+    catch (error) { throw new FormValidationError(`ФЭП «${name}»: ${error instanceof Error ? error.message : 'некорректные параметры КПД'}`); }
+    return cell;
   });
 
   const cellIds = photovoltaicCells.map((cell) => cell.id);
@@ -215,5 +254,6 @@ export function buildCalculationInput(
     photovoltaicCells,
     structures: [...form.selectedStructures],
     concentratorMaterials,
+    efficiencyModel: 'THERMAL_CONCENTRATION',
   };
 }

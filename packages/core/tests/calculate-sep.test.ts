@@ -39,6 +39,7 @@ const FIXTURE_MATERIALS: readonly ConcentratorMaterial[] = [
  */
 function fixtureInput(overrides: Partial<SepCalculationInput> = {}): SepCalculationInput {
   return {
+    efficiencyModel: 'CONSTANT',
     altitudeKm: 1200,
     maxMassKg: 1_000_000,
     requiredPowerW: 1,

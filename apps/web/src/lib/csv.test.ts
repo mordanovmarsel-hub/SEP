@@ -137,7 +137,8 @@ describe('applyCsvImport', () => {
     );
 
     expect(result.error).toBeNull();
-    expect(result.status).toBe('Загружено ФЭП: 2');
+    expect(result.status).toContain('Загружено ФЭП: 2');
+    expect(result.status).toContain('перед расчётом');
     expect(result.feps).toEqual([
       { id: 'fep-1', name: 'ФЭП А', efficiencyPercent: '30' },
       { id: 'fep-2', name: 'ФЭП Б', efficiencyPercent: '28.5' },
@@ -190,11 +191,11 @@ describe('applyCsvImport', () => {
     expect(xls.error).toMatch(/только формат CSV/);
   });
 
-  it('produces drafts that pass buildCalculationInput validation', () => {
+  it('imports a complete thermal CSV that passes buildCalculationInput validation', () => {
     const result = applyCsvImport(
       CURRENT,
       'cells.csv',
-      'name,efficiencyPercent\nФЭП А,30\nФЭП Б,28.5\n',
+      'name,efficiencyPercent,referenceTemperatureC,gammaPowerPercentPerC,etaVsK\nФЭП А,30,25,-0.2,1:30; 9:32\nФЭП Б,28.5,28,-0.1,1:28.5; 9:30\n',
     );
     expect(result.error).toBeNull();
 
@@ -202,10 +203,20 @@ describe('applyCsvImport', () => {
       ...DEFAULT_FORM,
       feps: result.feps,
     });
-    expect(input.photovoltaicCells).toEqual([
+    expect(input.photovoltaicCells).toMatchObject([
       { id: 'fep-1', name: 'ФЭП А', efficiency: 0.3 },
       { id: 'fep-2', name: 'ФЭП Б', efficiency: 0.285 },
     ]);
+  });
+
+  it('rejects invalid thermal rows atomically and never fills missing coefficients', () => {
+    for (const row of ['ФЭП А,30,25,,1:30; 9:32', 'ФЭП А,30,25,-0.2,1:30; 8:32', 'ФЭП А,30,25,-0.2,1:30; 1:32; 9:33']) {
+      const result = applyCsvImport(CURRENT, 'bad.csv', `name,efficiencyPercent,referenceTemperatureC,gammaPowerPercentPerC,etaVsK\n${row}\n`);
+      expect(result.error).toMatch(/Строка 2/);
+      expect(result.feps).toBe(CURRENT);
+    }
+    expect(() => buildCalculationInput({ ...DEFAULT_FORM, feps: parseFepCsv('name,efficiencyPercent\nА,30\n') })).toThrow(/T_ref/);
+    expect(() => parseFepCsv('name,efficiencyPercent,etaVsK\nА,30,1:30; 9:32\n')).toThrow(/referenceTemperatureC/);
   });
 });
 

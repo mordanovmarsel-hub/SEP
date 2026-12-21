@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  PHOTOVOLTAIC_CELLS,
+  THERMAL_PHOTOVOLTAIC_CELLS,
   catalogPhotovoltaicCellLabel,
 } from '@sep/data';
 import { importCsvFile } from '../lib/csv.ts';
@@ -15,11 +15,14 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
-  const [catalogId, setCatalogId] = useState<string>(PHOTOVOLTAIC_CELLS[0]?.id ?? '');
+  const [catalogId, setCatalogId] = useState<string>(THERMAL_PHOTOVOLTAIC_CELLS[0]?.id ?? '');
 
   function updateFep(id: string, patch: Partial<FepDraft>): void {
     onChange(
-      feps.map((fep) => (fep.id === id ? { ...fep, ...patch } : fep)),
+      feps.map((fep) => (fep.id === id ? {
+        ...fep, ...patch,
+        ...(fep.approximation && !('name' in patch) ? { approximation: `Изменено пользователем. ${fep.approximation.replace(/^Изменено пользователем\. /, '')}` } : {}),
+      } : fep)),
     );
   }
 
@@ -32,7 +35,7 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
   }
 
   function addCatalogFep(): void {
-    const cell = PHOTOVOLTAIC_CELLS.find((item) => item.id === catalogId);
+    const cell = THERMAL_PHOTOVOLTAIC_CELLS.find((item) => item.id === catalogId);
     if (cell === undefined) {
       return;
     }
@@ -56,11 +59,10 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
     <fieldset className="panel">
       <legend>ФЭП</legend>
       <p className="hint">
-        Выберите паспортный ФЭП или задайте название и КПД самостоятельно.
-        Можно загрузить локальный CSV. КПД вводится в процентах (например 30 → в
-        расчёт уходит 0.30). В каталоге — опубликованный КПД AM0, BOL.
-        Поглощение, эмиссивность и температурный коэффициент КПД в этих
-        паспортах не приведены и в расчёт не входят.
+        Каталог содержит ФЭП AM0, BOL с документированной оценкой поправок.
+        Для расчёта обязательны исходный КПД, опорная температура, gamma_P и
+        таблица КПД при K от 1 до 9. У таблицы должны быть точки K=1 и K=9;
+        между точками используется линейная интерполяция. Все КПД вводятся в процентах.
       </p>
       <div className="fep-catalog">
         <label>
@@ -70,7 +72,7 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
             value={catalogId}
             onChange={(event) => setCatalogId(event.target.value)}
           >
-            {PHOTOVOLTAIC_CELLS.map((cell) => (
+            {THERMAL_PHOTOVOLTAIC_CELLS.map((cell) => (
               <option key={cell.id} value={cell.id} title={cell.conditions}>
                 {catalogPhotovoltaicCellLabel(cell)}
               </option>
@@ -95,7 +97,7 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
               />
             </label>
             <label>
-              КПД, %
+              Исходный КПД, %
               <input
                 type="number"
                 name={`fep-efficiency-${fep.id}`}
@@ -116,6 +118,32 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
             >
               Удалить
             </button>
+            <div className="fep-thermal">
+              <label>
+                Опорная температура, °C
+                <input type="number" step="any" name={`fep-temperature-${fep.id}`} value={fep.referenceTemperatureC ?? ''}
+                  onChange={(event) => updateFep(fep.id, { referenceTemperatureC: event.target.value })} />
+              </label>
+              <label>
+                gamma_P, %/°C (относительный)
+                <input type="number" step="any" name={`fep-gamma-${fep.id}`} value={fep.gammaPowerPercentPerC ?? ''}
+                  onChange={(event) => updateFep(fep.id, { gammaPowerPercentPerC: event.target.value })} />
+              </label>
+              <label className="fep-curve">
+                КПД от концентрации при опорной температуре: K:КПД%
+                <textarea rows={3} name={`fep-curve-${fep.id}`} placeholder="1:30; 3:31; 9:32"
+                  value={fep.concentrationCurve ?? ''} onChange={(event) => updateFep(fep.id, { concentrationCurve: event.target.value })} />
+              </label>
+              <p className="hint fep-curve">
+                Например gamma_P = −0.2 %/°C означает относительное уменьшение мощности на 0.2% за градус.
+                КПД в точке K=1 должен совпадать с исходным КПД.
+                {fep.minTemperatureC !== undefined && fep.maxTemperatureC !== undefined ? ` Температурный диапазон источника: ${fep.minTemperatureC}…${fep.maxTemperatureC} °C.` : ''}
+              </p>
+              {fep.approximation ? <p className="notice fep-curve">{fep.approximation}</p> : null}
+              {fep.sourceUrls ? <p className="hint fep-curve">Документация: {fep.sourceUrls.map((url, sourceIndex) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer">[{sourceIndex + 1}] </a>
+              ))}</p> : null}
+            </div>
           </li>
         ))}
       </ul>
@@ -148,8 +176,9 @@ export function FepEditor({ feps, onChange }: FepEditorProps) {
         />
       </div>
       <p className="hint fep-import-hint">
-        Ожидаемые колонки: <code>name,efficiencyPercent</code> или русские
-        заголовки «Название» / «ФЭП» и «КПД» / «КПД %». Разделитель — запятая.
+        Колонки: <code>name,efficiencyPercent,referenceTemperatureC,gammaPowerPercentPerC,etaVsK</code>.
+        Пример зависимости: <code>1:30; 3:31; 9:32</code>. Старый CSV с названием и КПД
+        можно загрузить, но параметры поправок потребуется заполнить до расчёта. Разделитель — запятая.
         XLS/XLSX не поддерживаются. Файл обрабатывается только в браузере.
       </p>
       {importError !== null ? (

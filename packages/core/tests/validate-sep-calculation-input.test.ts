@@ -6,6 +6,7 @@ import {
 import type { ParetoMetric, SepCalculationInput } from '../src/index';
 
 const VALID_INPUT: SepCalculationInput = {
+  efficiencyModel: 'CONSTANT',
   altitudeKm: 1200,
   maxMassKg: 100,
   requiredPowerW: 2500,

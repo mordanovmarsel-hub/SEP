@@ -297,6 +297,16 @@ select {
   width: 100%;
 }
 
+.fep-thermal {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: .75rem;
+}
+
+.fep-curve { grid-column: 1 / -1; }
+textarea { font: inherit; padding: .5rem; border: 1px solid #d1d5db; border-radius: .45rem; resize: vertical; }
+
 @media (max-width: 720px) {
   .fep-row {
     grid-template-columns: 1fr;

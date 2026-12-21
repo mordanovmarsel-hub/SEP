@@ -14,6 +14,7 @@ export type { StructurePresentation } from './structures';
 
 export {
   PHOTOVOLTAIC_CELLS,
+  THERMAL_PHOTOVOLTAIC_CELLS,
   catalogPhotovoltaicCellLabel,
 } from './photovoltaic-cells';
 export type {

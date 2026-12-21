@@ -5,6 +5,7 @@ import { mapCalculationError } from './errors.ts';
 import { FormValidationError } from './form.ts';
 
 const VALID_INPUT: SepCalculationInput = {
+  efficiencyModel: 'CONSTANT',
   altitudeKm: 1200,
   maxMassKg: 20,
   requiredPowerW: 1,

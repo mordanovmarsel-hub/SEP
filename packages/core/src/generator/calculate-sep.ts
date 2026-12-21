@@ -18,6 +18,7 @@ import type {
 } from '../models';
 import { ParetoError, markParetoSolutions } from '../pareto';
 import { calculateAveragePower } from '../power';
+import { calculateEffectiveEfficiency } from '../efficiency';
 
 /** Integer ticks per m² so `sepAreaM2 = tick / SEP_AREA_TICKS_PER_M2`. */
 const SEP_AREA_TICKS_PER_M2 = Math.round(1 / SEP_AREA_STEP_M2);
@@ -43,6 +44,9 @@ interface CandidateContext {
   concentration: number;
   averageCosine: number;
   cellTemperatureC: number;
+  efficiency: number;
+  concentrationEfficiencyFactor: number;
+  temperatureEfficiencyFactor: number;
   area: AreaTick;
   maxSepAreaM2: number;
 }
@@ -128,6 +132,9 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
     concentration,
     averageCosine,
     cellTemperatureC,
+    efficiency,
+    concentrationEfficiencyFactor,
+    temperatureEfficiencyFactor,
     area,
     maxSepAreaM2,
   } = context;
@@ -137,7 +144,7 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
 
   const averagePowerW = calculateAveragePower({
     sepAreaM2,
-    fepEfficiency: cell.efficiency,
+    fepEfficiency: efficiency,
     concentration,
     averageCosine,
   });
@@ -183,7 +190,13 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
     ),
     photovoltaicCellId: cell.id,
     photovoltaicCellName: cell.name,
-    fepEfficiency: cell.efficiency,
+    fepEfficiency: efficiency,
+    fepReferenceEfficiency: cell.efficiency,
+    concentrationEfficiencyFactor,
+    temperatureEfficiencyFactor,
+    efficiencyModel: input.efficiencyModel ?? 'THERMAL_CONCENTRATION',
+    efficiencyApproximation: input.efficiencyModel === 'CONSTANT' ? '' : cell.thermal!.approximation,
+    constantAveragePowerW: calculateAveragePower({ sepAreaM2, fepEfficiency: cell.efficiency, concentration, averageCosine }),
     structureType,
     concentratorMaterialId: material?.id ?? null,
     concentratorMaterialName: material?.name ?? null,
@@ -220,8 +233,8 @@ function evaluateCandidate(context: CandidateContext): SepSolution | null {
  * - K>1 with an empty materials list produce zero candidates.
  *
  * Guarantee: `totalFeasible === solutions.length`.
- * v1 always uses `EFFICIENCY_MODEL = CONSTANT`. `TEMPERATURE_MODEL = TABLE`
- * adds `cellTemperatureC` from the Issue #17 tables and does not change power.
+ * Default THERMAL_CONCENTRATION uses Issue #17 TABLE temperatures in power.
+ * Explicit CONSTANT is retained for comparison and legacy regression tests.
  */
 export function calculateSep(input: SepCalculationInput): SepCalculationResult {
   validateSepCalculationInput(input);
@@ -261,6 +274,10 @@ export function calculateSep(input: SepCalculationInput): SepCalculationResult {
           concentration,
           structureType,
         });
+        // Independent of material and area; evaluate once per FEP/structure/K.
+        const effective = input.efficiencyModel === 'CONSTANT'
+          ? { efficiency: cell.efficiency, concentrationEfficiencyFactor: 1, temperatureEfficiencyFactor: 1 }
+          : calculateEffectiveEfficiency(cell, concentration, cellTemperatureC);
 
         if (concentration === 1) {
           for (const area of areaTicks) {
@@ -273,6 +290,7 @@ export function calculateSep(input: SepCalculationInput): SepCalculationResult {
               concentration,
               averageCosine,
               cellTemperatureC,
+              ...effective,
               area,
               maxSepAreaM2,
             });
@@ -294,6 +312,7 @@ export function calculateSep(input: SepCalculationInput): SepCalculationResult {
               concentration,
               averageCosine,
               cellTemperatureC,
+              ...effective,
               area,
               maxSepAreaM2,
             });
